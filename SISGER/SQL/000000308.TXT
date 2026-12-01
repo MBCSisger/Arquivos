@@ -1,0 +1,34 @@
+DECLARE
+  -- Procedimento seguro para Adicionar Colunas
+  PROCEDURE AddCol(pTabela VARCHAR2, pCol VARCHAR2, pTipo VARCHAR2) IS
+  BEGIN
+    EXECUTE IMMEDIATE 'ALTER TABLE ' || pTabela || ' ADD (' || pCol || ' ' || pTipo || ')';
+  EXCEPTION
+    WHEN OTHERS THEN
+      IF SQLCODE != -1430 THEN -- Ignora ORA-01430 (coluna ja existe)
+        RAISE;
+      END IF;
+  END;
+
+  -- Procedimento seguro para Comentarios
+  PROCEDURE AddComment(pTabela VARCHAR2, pCol VARCHAR2, pComentario VARCHAR2) IS
+  BEGIN
+    EXECUTE IMMEDIATE 'COMMENT ON COLUMN ' || pTabela || '.' || pCol || ' IS ''' || pComentario || '''';
+  EXCEPTION
+    WHEN OTHERS THEN
+      RAISE;
+  END;
+BEGIN
+  -- 1. Cria as colunas ignorando erro caso ja existam
+  AddCol('PRODUTO', 'ITEM_LC116', 'VARCHAR2(20 BYTE)');
+  AddCol('PRODUTO', 'COD_NBS',    'VARCHAR2(15 BYTE)');
+  AddCol('PRODUTO', 'ALIQ_ISS',   'NUMBER(5,2) DEFAULT 0');
+  AddCol('PRODUTO', 'RETEM_ISS',  'VARCHAR2(1 BYTE) DEFAULT ''N''');
+
+  -- 2. Aplica as descricoes
+  AddComment('PRODUTO', 'ITEM_LC116', 'Código de Tributação Nacional do Serviço (LC 116/03)');
+  AddComment('PRODUTO', 'COD_NBS',    'Código da Nomenclatura Brasileira de Serviços (NBS)');
+  AddComment('PRODUTO', 'ALIQ_ISS',   'Alíquota do ISS (Municipal)');
+  AddComment('PRODUTO', 'RETEM_ISS',  'Indicador de Retenção de ISS (S/N)');
+END;
+$

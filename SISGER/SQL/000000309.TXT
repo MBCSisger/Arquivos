@@ -1,0 +1,77 @@
+DECLARE
+  v_count NUMBER;
+BEGIN
+  -- 1. Cria a tabela apenas se nao existir
+  SELECT COUNT(*) INTO v_count FROM USER_TABLES WHERE TABLE_NAME = 'SERV_TRIBUTACAO';
+  
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE TABLE SERV_TRIBUTACAO (
+      ID_SERV     NUMBER NOT NULL,
+      LC116       VARCHAR2(6 BYTE) NOT NULL,
+      NBS         VARCHAR2(9 BYTE) NOT NULL,
+      DESCRICAO   VARCHAR2(500 BYTE) NOT NULL,
+      CONSTRAINT PK_SERV_TRIB PRIMARY KEY (ID_SERV)
+    )';
+    EXECUTE IMMEDIATE 'COMMENT ON TABLE SERV_TRIBUTACAO IS ''Tabela Unificada de Servicos: LC 116/03 x NBS (Receita Federal)''';
+  END IF;
+END;
+$
+
+DECLARE
+  -- 2. Procedure interna para gravar ou atualizar sem dar erro de chave duplicada
+  PROCEDURE AddServ(p_id NUMBER, p_lc VARCHAR2, p_nbs VARCHAR2, p_desc VARCHAR2) IS
+  BEGIN
+    EXECUTE IMMEDIATE 
+    'MERGE INTO SERV_TRIBUTACAO D ' ||
+    'USING (SELECT :1 AS ID, :2 AS LC, :3 AS NBS, :4 AS DESCR FROM DUAL) S ' ||
+    'ON (D.ID_SERV = S.ID) ' ||
+    'WHEN MATCHED THEN UPDATE SET D.LC116 = S.LC, D.NBS = S.NBS, D.DESCRICAO = S.DESCR ' ||
+    'WHEN NOT MATCHED THEN INSERT (ID_SERV, LC116, NBS, DESCRICAO) VALUES (S.ID, S.LC, S.NBS, S.DESCR)'
+    USING p_id, p_lc, p_nbs, p_desc;
+  END;
+BEGIN
+  -- GRUPO 1: INFORMATICA
+  AddServ(1, '010101', '101010100', 'Análise e desenvolvimento de sistemas');
+  AddServ(2, '010201', '101010200', 'Programação');
+  AddServ(3, '010301', '101020000', 'Processamento de dados e congêneres');
+  AddServ(4, '010701', '101010400', 'Suporte técnico em informática, instalação e manutenção');
+  
+  -- GRUPO 4: SAUDE HUMANA (CLINICAS)
+  AddServ(5, '040101', '112010100', 'Medicina (Consultas médicas)');
+  AddServ(6, '040201', '112010200', 'Análises clínicas e congêneres (Laboratórios)');
+  AddServ(7, '040802', '112010802', 'Fisioterapia');
+  AddServ(8, '041201', '112011200', 'Odontologia');
+  AddServ(9, '041601', '112011600', 'Psicologia');
+  
+  -- GRUPO 6: CUIDADOS PESSOAIS E ESTETICA
+  AddServ(10, '060101', '113010100', 'Barbearia, cabeleireiros, manicuros, pedicuros e congêneres');
+  AddServ(11, '060201', '113010200', 'Esteticistas, tratamento de pele, depilação e congêneres');
+  
+  -- GRUPO 7: CONSTRUCAO E ENGENHARIA
+  AddServ(12, '070104', '111010100', 'Arquitetura, urbanismo e congêneres');
+  AddServ(13, '070201', '120011110', 'Execução, por administração, de obras de construção civil');
+  AddServ(14, '070501', '120011120', 'Reparação, conservação e reforma de edifícios e congêneres');
+  
+  -- GRUPO 11: VIGILANCIA E LIMPEZA
+  AddServ(15, '110101', '116010100', 'Guarda e estacionamento de veículos terrestres automotores');
+  AddServ(16, '110201', '116010200', 'Vigilância, segurança ou monitoramento de bens e pessoas');
+  AddServ(17, '110301', '116010300', 'Escolta, inclusive de veículos e cargas');
+  
+  -- GRUPO 14: MANUTENCAO, OFICINAS E USINAGEM (O mais usado no SisGer)
+  AddServ(18, '140101', '120013110', 'Manutenção e reparação de motocicletas, motonetas e ciclomotores');
+  AddServ(19, '140102', '120013120', 'Manutenção e reparação de veículos automotores (Carros, Caminhões)');
+  AddServ(20, '140201', '120013190', 'Assistência técnica (Manutenção de outros equipamentos)');
+  AddServ(21, '140401', '120013200', 'Recauchutagem ou regeneração de pneus');
+  AddServ(22, '140501', '120013300', 'Usinagem, torneamento, solda, tratamento de metais');
+  AddServ(23, '140601', '120013900', 'Instalação e montagem de aparelhos, máquinas e equipamentos');
+  AddServ(24, '140901', '120013500', 'Alfaiataria e costura');
+  AddServ(25, '141001', '120013600', 'Tinturaria e lavanderia');
+  
+  -- GRUPO 16: TRANSPORTE
+  AddServ(26, '160101', '117010100', 'Transporte municipal de natureza estritamente municipal');
+  
+  -- GRUPO 17: SERVICOS DE ESCRITORIO E CONTABILIDADE
+  AddServ(27, '170101', '118010100', 'Assessoria e consultoria de qualquer natureza');
+  AddServ(28, '171901', '118011900', 'Contabilidade, auditoria, guarda-livros e congêneres');
+END;
+$

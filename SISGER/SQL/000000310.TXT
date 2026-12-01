@@ -1,0 +1,127 @@
+DECLARE
+  v_count NUMBER;
+BEGIN
+  -- 1. Garante que a tabela existe (caso um cliente novo rode direto este script)
+  SELECT COUNT(*) INTO v_count FROM USER_TABLES WHERE TABLE_NAME = 'SERV_TRIBUTACAO';
+  
+  IF v_count = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE TABLE SERV_TRIBUTACAO (
+      ID_SERV     NUMBER NOT NULL,
+      LC116       VARCHAR2(6 BYTE) NOT NULL,
+      NBS         VARCHAR2(9 BYTE) NOT NULL,
+      DESCRICAO   VARCHAR2(500 BYTE) NOT NULL,
+      CONSTRAINT PK_SERV_TRIB PRIMARY KEY (ID_SERV)
+    )';
+    EXECUTE IMMEDIATE 'COMMENT ON TABLE SERV_TRIBUTACAO IS ''Tabela Unificada de Servicos: LC 116/03 x NBS''';
+  END IF;
+END;
+$
+
+DECLARE
+  -- 2. Procedure de Carga Massiva (Idempotente via MERGE)
+  PROCEDURE AddServ(p_id NUMBER, p_lc VARCHAR2, p_nbs VARCHAR2, p_desc VARCHAR2) IS
+  BEGIN
+    EXECUTE IMMEDIATE 
+    'MERGE INTO SERV_TRIBUTACAO D ' ||
+    'USING (SELECT :1 AS ID, :2 AS LC, :3 AS NBS, :4 AS DESCR FROM DUAL) S ' ||
+    'ON (D.ID_SERV = S.ID) ' ||
+    'WHEN MATCHED THEN UPDATE SET D.LC116 = S.LC, D.NBS = S.NBS, D.DESCRICAO = S.DESCR ' ||
+    'WHEN NOT MATCHED THEN INSERT (ID_SERV, LC116, NBS, DESCRICAO) VALUES (S.ID, S.LC, S.NBS, S.DESCR)'
+    USING p_id, p_lc, p_nbs, p_desc;
+  END;
+BEGIN
+  -- SERVIÇOS DE INFORMATICA (01)
+  AddServ(1, '010101', '101010100', 'Análise e desenvolvimento de sistemas');
+  AddServ(2, '010201', '101010200', 'Programação');
+  AddServ(3, '010301', '101020000', 'Processamento de dados e congêneres');
+  AddServ(4, '010401', '101010300', 'Elaboração de programas de computadores, inclusive jogos eletrônicos');
+  AddServ(5, '010501', '101010900', 'Licenciamento ou cessão de direito de uso de programas de computação');
+  AddServ(6, '010601', '101010500', 'Assessoria e consultoria em informática');
+  AddServ(7, '010701', '101010400', 'Suporte técnico em informática, instalação e manutenção de programas');
+  AddServ(8, '010801', '101020200', 'Planejamento, confecção, manutenção e atualização de páginas eletrônicas');
+  
+  -- SERVIÇOS DE SAUDE (04)
+  AddServ(9, '040101', '112010100', 'Medicina e Biomedicina (Consultas e tratamentos médicos)');
+  AddServ(10, '040201', '112010200', 'Análises clínicas, patologia, radioterapia e congêneres');
+  AddServ(11, '040301', '112010300', 'Hospitais, clínicas, laboratórios, sanatórios e prontos-socorros');
+  AddServ(12, '040601', '112010600', 'Enfermagem, inclusive serviços auxiliares');
+  AddServ(13, '040801', '112010800', 'Terapia ocupacional, fisioterapia e fonoaudiologia');
+  AddServ(14, '041201', '112011200', 'Odontologia');
+  AddServ(15, '041601', '112011600', 'Psicologia e Psicanálise');
+  AddServ(16, '041901', '112011900', 'Bancos de sangue, leite, pele, olhos, óvulos e sêmen');
+
+  -- SERVIÇOS VETERINARIOS (05)
+  AddServ(17, '050101', '112020100', 'Medicina veterinária e zootecnia');
+  AddServ(18, '050201', '112020200', 'Hospitais, clínicas, ambulatórios e prontos-socorros veterinários');
+  AddServ(19, '050801', '112020800', 'Guarda, tratamento, amestramento, embelezamento e alojamento de animais (Pet Shop)');
+
+  -- CUIDADOS PESSOAIS E ESTETICA (06)
+  AddServ(20, '060101', '113010100', 'Barbearia, cabeleireiros, manicuros, pedicuros e congêneres');
+  AddServ(21, '060201', '113010200', 'Esteticistas, tratamento de pele, depilação e congêneres');
+  AddServ(22, '060301', '113010300', 'Banhos, duchas, sauna, massagens e congêneres');
+  AddServ(23, '060401', '113010400', 'Ginástica, dança, esportes, natação e artes marciais (Academias)');
+
+  -- ENGENHARIA, ARQUITETURA E OBRAS (07)
+  AddServ(24, '070101', '111010100', 'Engenharia, agronomia, arquitetura, urbanismo e congêneres');
+  AddServ(25, '070201', '120011110', 'Execução, por administração, de obras de construção civil, elétrica ou hidráulica');
+  AddServ(26, '070202', '120011110', 'Execução, por empreitada, de obras de construção civil, elétrica ou hidráulica');
+  AddServ(27, '070501', '120011120', 'Reparação, conservação e reforma de edifícios, estradas e pontes');
+  AddServ(28, '070601', '120011130', 'Colocação e instalação de tapetes, carpetes, assoalhos e vidros');
+  AddServ(29, '070901', '114020100', 'Varrição, coleta, remoção, incineração e reciclagem de lixo');
+  AddServ(30, '071001', '114010100', 'Limpeza, manutenção e conservação de imóveis, vias públicas e piscinas');
+  AddServ(31, '071101', '111010300', 'Decoração, jardinagem e paisagismo');
+
+  -- HOSPEDAGEM E TURISMO (09)
+  AddServ(32, '090101', '115010100', 'Hospedagem de qualquer natureza em hotéis, pensões e congêneres');
+  AddServ(33, '090201', '115020100', 'Agenciamento, organização e execução de programas de turismo');
+
+  -- VIGILANCIA E GUARDA (11)
+  AddServ(34, '110101', '116010100', 'Guarda e estacionamento de veículos terrestres automotores');
+  AddServ(35, '110201', '116010200', 'Vigilância, segurança ou monitoramento de bens e pessoas');
+
+  -- DIVERSÕES E EVENTOS (12)
+  AddServ(36, '120101', '115040100', 'Espetáculos teatrais, shows, ballet, danças, desfiles e concertos');
+  AddServ(37, '120501', '115040500', 'Parques de diversões, centros de lazer e congêneres');
+  AddServ(38, '121301', '115041300', 'Produção de eventos, espetáculos, shows e festivais');
+
+  -- MANUTENÇÃO E OFICINAS (14 - O Coração do SisGer)
+  AddServ(39, '140101', '120013110', 'Manutenção, conserto e reparação de motocicletas, motonetas e ciclomotores (Oficina de Motos)');
+  AddServ(40, '140102', '120013120', 'Manutenção, conserto e reparação de veículos automotores (Oficina de Carros, Caminhões e Ônibus)');
+  AddServ(41, '140103', '120013130', 'Manutenção e reparação de máquinas e equipamentos agrícolas (Tratores)');
+  AddServ(42, '140104', '120013190', 'Manutenção, conserto e assistência técnica de eletrodomésticos (TV, Geladeira, Fogão)');
+  AddServ(43, '140105', '120013190', 'Manutenção, conserto e assistência técnica de computadores e equipamentos de TI');
+  AddServ(44, '140106', '120013190', 'Manutenção, conserto e assistência técnica de máquinas e aparelhos em geral');
+  AddServ(45, '140201', '120013190', 'Assistência técnica geral e manutenção de outros equipamentos');
+  AddServ(46, '140301', '120013200', 'Recondicionamento de motores (Retífica)');
+  AddServ(47, '140401', '120013200', 'Recauchutagem ou regeneração de pneus (Borracharia)');
+  AddServ(48, '140501', '120013300', 'Usinagem, torneamento, solda, fresagem e tratamento de metais');
+  AddServ(49, '140601', '120013900', 'Instalação e montagem de aparelhos, máquinas e equipamentos');
+  AddServ(50, '140701', '120013400', 'Colocação de molduras e afins');
+  AddServ(51, '140801', '120013500', 'Encadernação, gravação e douração de livros');
+  AddServ(52, '140901', '120013500', 'Alfaiataria e costura');
+  AddServ(53, '141001', '120013600', 'Tinturaria e lavanderia');
+  AddServ(54, '141101', '120013700', 'Tapeçaria e reforma de estofamentos em geral');
+  AddServ(55, '141201', '120013800', 'Funilaria e lanternagem');
+  AddServ(56, '141301', '120013900', 'Carpintaria e marcenaria');
+
+  -- TRANSPORTE (16)
+  AddServ(57, '160101', '117010100', 'Transporte de natureza estritamente municipal (Fretamento, mudanças)');
+  AddServ(58, '160201', '117010200', 'Outros serviços de transporte de natureza municipal');
+
+  -- SERVIÇOS ADMINISTRATIVOS E ESCRITORIO (17)
+  AddServ(59, '170101', '118010100', 'Assessoria e consultoria de qualquer natureza');
+  AddServ(60, '170201', '118010200', 'Datilografia, digitação, estenografia e tradução');
+  AddServ(61, '170601', '118010600', 'Propaganda, publicidade, promoção de vendas e marketing');
+  AddServ(62, '170901', '118010900', 'Perícias, laudos, exames técnicos e análises técnicas');
+  AddServ(63, '171401', '118011400', 'Advocacia');
+  AddServ(64, '171901', '118011900', 'Contabilidade, auditoria, guarda-livros e congêneres');
+  
+  -- OUTROS (Diversos da LC116)
+  AddServ(65, '200101', '119010100', 'Serviços portuários e aeroportuários (Embarque, desembarque)');
+  AddServ(66, '240101', '119030100', 'Serviços de chaveiros, confecção de carimbos e placas');
+  AddServ(67, '270101', '119040100', 'Serviços de assistência social');
+  AddServ(68, '310101', '119050100', 'Serviços técnicos em edificações e eletrônica');
+  AddServ(69, '330101', '119060100', 'Serviços de desembaraço aduaneiro e despachantes em geral');
+  AddServ(70, '071001', '114010100', 'Serviços de faxina, diarista, limpeza e conservação de imóveis');
+END;
+$
