@@ -1,0 +1,21 @@
+CREATE OR REPLACE TRIGGER ORCAMENTO_T2
+AFTER UPDATE OF FLAG1 ON ORCAMENTO
+FOR EACH ROW
+BEGIN
+  IF NVL(:OLD.FLAG1, '.') <> NVL(:NEW.FLAG1, '.') THEN
+      IF :NEW.FLAG1 = '*' THEN
+         UPDATE PRODUTO SET
+            S_VENDA  = NVL(S_VENDA, 0)  + :NEW.QT,
+            QT_SALDO = NVL(QT_SALDO, 0) - :NEW.QT
+         WHERE CODIGO = :NEW.CODIGO
+           AND NVL(CLASSE, 0) <> 6;
+      ELSIF :OLD.FLAG1 = '*' THEN
+         UPDATE PRODUTO SET
+            S_VENDA  = NVL(S_VENDA, 0)  - :OLD.QT,
+            QT_SALDO = NVL(QT_SALDO, 0) + :OLD.QT
+         WHERE CODIGO = :NEW.CODIGO
+           AND NVL(CLASSE, 0) <> 6;
+      END IF;
+  END IF;
+END;
+$
